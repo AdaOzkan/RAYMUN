@@ -63,6 +63,6 @@ f.onsubmit = async e => {
   try {
     await setPersistence(auth, browserSessionPersistence);
     await signInWithEmailAndPassword(auth, EMAIL, pass.value);
-  } catch { msg.textContent = "Giriş yapılamadı. Şifreyi kontrol et."; }
+  } catch (err) { msg.textContent = "Giriş yapılamadı: " + (err.code || err.message); }
 };
 </script></body></html>
