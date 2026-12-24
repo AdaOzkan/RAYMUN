@@ -670,7 +670,7 @@
         });
 
         // --- GERİ SAYIM SCRIPTİ ---
-        const targetDate = new Date("June 1, 2026 15:00:00").getTime();
+        const targetDate = new Date(localStorage.getItem("calendarDate") || "June 1, 2026 15:00:00").getTime();
 
         const countdownInterval = setInterval(function() {
             const now = new Date().getTime();
@@ -693,5 +693,6 @@
             }
         }, 1000);
     </script>
+<script type="module" src="cms.js"></script>
 </body>
 </html>
