@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>Organizatör paneli | Rayfelmun</title><link href="https://fonts.googleapis.com/css2?family=Antonio:wght@700&family=Outfit:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#142948;--teal:#27f4d2;--paper:#f8f9fa;--line:#dde3ec;--danger:#65001a}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--navy);font:16px/1.5 Outfit,system-ui,sans-serif}
+h1{font:700 2rem/1.15 Antonio,Impact,sans-serif;margin:0}
+label{display:block;font-weight:600;margin-bottom:14px}
+input,textarea{display:block;width:100%;margin-top:6px;padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--navy);font:400 1rem Outfit,system-ui,sans-serif}
+textarea{resize:vertical}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+button,.btn{display:inline-block;padding:10px 18px;border:1px solid var(--navy);border-radius:8px;background:#fff;color:var(--navy);font:600 .95rem Outfit,system-ui,sans-serif;text-decoration:none;cursor:pointer}
+button:hover,.btn:hover{background:#eaf0f7}
+button.primary,button.on{background:var(--navy);color:var(--teal)}
+
+/* Giriş */
+body.login{min-height:100vh;display:grid;place-items:center;padding:20px;background:linear-gradient(#142948,#15151e)}
+.box{width:min(380px,100%);background:#fff;padding:36px 28px;border-radius:16px;border-top:6px solid var(--teal);text-align:center}
+.box img{width:84px;height:84px;object-fit:contain}
+.box form{text-align:left;margin-top:24px}
+.box button{width:100%;margin-bottom:14px}
+.box p{color:var(--danger);min-height:1.5em;margin:0 0 8px;text-align:center}
+.box a{color:var(--navy)}
+
+/* Panel */
+.top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:16px max(16px,calc((100% - 820px)/2));background:var(--navy);color:#fff}
+.top h1{margin-right:auto}
+.top button,.top .btn{background:transparent;color:var(--teal);border-color:var(--teal)}
+.top button:hover,.top .btn:hover{background:#ffffff1a}
+.wrap{max-width:852px;margin:auto;padding:20px 16px 60px}
+#tabs{display:flex;flex-wrap:wrap;gap:8px}
+#msg{font-weight:600;min-height:1.5em}
+#form{background:#fff;border:1px solid var(--line);border-radius:12px;padding:22px;margin-bottom:24px}
+#form p{font-weight:600;margin:20px 0 4px;padding-top:16px;border-top:1px solid var(--line)}
+#form>button{margin-right:8px}
+input[type=file]{padding:8px;border-style:dashed;font-size:.9rem}
+img.prev{max-width:100%;max-height:120px;margin-top:8px;border-radius:8px}
+.row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-left:4px solid var(--teal);border-radius:8px;padding:10px 14px;margin-bottom:8px}
+.row button{margin-left:6px;padding:6px 14px}
+.row button:last-child{border-color:var(--danger);color:var(--danger)}
+</style>
+</head>
+<body><main id="app" hidden>
+<header class="top">
+<h1>Organizatör paneli</h1>
+<a class="btn" href="index.html">Siteyi gör</a><button id="out">Çıkış yap</button><button id="imp">Mevcut siteyi içeri aktar</button>
+</header>
+<div class="wrap">
+<nav id="tabs"></nav><p id="msg" role="status"></p>
+<form id="form"></form><div id="list"></div>
+</div>
+</main>
+<script type="module">
+import { app, db } from "./firebase-config.js";
+import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { collection, getDocs, doc, setDoc, getDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+// [alan, etiket, tür]
+const S = {
+  committees: ["Komiteler", [["order","Sıra","number"],["title","Kısa ad"],["tag","Tür (GA-1, Crisis...)"],["topic","Agenda"],["desc","Açıklama","area"],["img","Kapak fotoğrafı","img"],["guide","Study guide bağlantısı"],["members","Komite ekibi","members"]]],
+  team: ["Ekip", [["order","Sıra","number"],["name","İsim"],["role","Görev"],["img","Fotoğraf","img"],["key","Alt ekip kodu (pr, it... yoksa boş)"]]],
+  groups: ["Alt ekipler", [["order","Sıra","number"],["key","Kod (pr, it...)"],["title","Ekip adı"],["img","Ekip fotoğrafı","img"],["members","Üyeler (her satır: İsim | Görev)","area"]]],
+  events: ["Takvim", [["order","Sıra","number"],["day","Gün (1-3)","number"],["time","Saat"],["title","Başlık"],["desc","Açıklama","area"]]],
+  settings: ["Tarihler", [["conferenceDate","Konferans başlangıcı (ana sayfa sayacı)","datetime-local"],["calendarDate","Takvimin açılacağı an","datetime-local"]]]
+};
+let tab = "committees", editing = null, data = {};
+const auth = getAuth(app);
+onAuthStateChanged(auth, u => { if (!u) return location.replace("login.html"); document.getElementById("app").hidden = false; show(tab); });
+out.onclick = () => signOut(auth);
+
+const node = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+const say = t => msg.textContent = t;
+
+// Fotoğrafı küçültüp metne çevirir (Firebase Storage gerekmez)
+async function shrink(file, max) {
+  const url = URL.createObjectURL(file), im = new Image();
+  im.src = url; await im.decode();
+  const k = Math.min(1, max / Math.max(im.width || max, im.height || max));
+  const c = node("canvas", { width: (im.width || max) * k, height: (im.height || max) * k });
+  c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+  URL.revokeObjectURL(url);
+  const out = c.toDataURL("image/webp", .75);
+  return out.startsWith("data:image/webp") ? out : c.toDataURL("image/jpeg", .75);
+}
+
+function photo(value, max, set) {
+  const prev = node("img", { className: "prev", alt: "", hidden: !value });
+  if (value) prev.src = value;
+  const input = node("input", { type: "file", accept: "image/*" });
+  input.onchange = async () => { const d = await shrink(input.files[0], max); set(d); prev.src = d; prev.hidden = false; };
+  return node("div", {}, prev, input);
+}
+
+function draw() {
+  form.replaceChildren();
+  for (const [key, label, type] of S[tab][1]) {
+    if (type === "members") {
+      data.members ||= [];
+      form.append(node("p", { textContent: label + " (sıra: USG, Chair, Acas; FJCC için 6 kişi)" }));
+      for (let i = 0; i < 6; i++) {
+        const m = data.members[i] ||= { name: "", img: "" };
+        form.append(node("input", { placeholder: `${i + 1}. kişi`, value: m.name, oninput: e => m.name = e.target.value }),
+          photo(m.img, 400, d => m.img = d));
+      }
+      continue;
+    }
+    const wrap = node("label", {}, label);
+    if (type === "img") wrap.append(photo(data[key], 900, d => data[key] = d));
+    else {
+      const i = node(type === "area" ? "textarea" : "input", type === "area" ? { rows: 5 } : { type: type || "text" });
+      i.value = data[key] ?? ""; i.oninput = () => data[key] = i.value;
+      wrap.append(i);
+    }
+    form.append(wrap);
+  }
+  form.append(node("button", { className: "primary", textContent: "Kaydet" }));
+  if (editing && tab !== "settings") form.append(node("button", { type: "button", textContent: "Vazgeç", onclick: () => show(tab) }));
+}
+
+async function show(t) {
+  tab = t; editing = null; data = {};
+  tabs.replaceChildren(...Object.keys(S).map(k => node("button", { textContent: S[k][0], className: k === t ? "on" : "", onclick: () => show(k) })));
+  list.replaceChildren();
+  if (t === "settings") { editing = "site"; data = (await getDoc(doc(db, t, "site"))).data() || {}; return draw(); }
+  draw();
+  const docs = (await getDocs(collection(db, t))).docs.sort((a, b) => a.data().order - b.data().order);
+  for (const d of docs) {
+    const v = d.data();
+    list.append(node("div", { className: "row" },
+      node("span", { textContent: `${v.order || ""}. ${v.title || v.name}` }),
+      node("span", {},
+        node("button", { textContent: "Düzenle", onclick: () => { editing = d.id; data = v; draw(); scrollTo(0, 0); } }),
+        node("button", { textContent: "Sil", onclick: async e => {
+          if (e.target.textContent === "Sil") return e.target.textContent = "Emin misin?";
+          await deleteDoc(d.ref); show(tab);
+        } }))));
+  }
+}
+
+form.onsubmit = async e => {
+  e.preventDefault();
+  if ("order" in data) data.order = Number(data.order);
+  try {
+    await setDoc(editing ? doc(db, tab, editing) : doc(collection(db, tab)), data);
+    await show(tab); say("Kaydedildi.");
+  } catch (err) { say("Kaydedilemedi: " + err.message); }
+};
+
+// Bir kerelik: HTML'deki mevcut içeriği Firestore'a taşır (tekrar basılırsa aynı kayıtların üzerine yazar)
+imp.onclick = async () => {
+  try {
+    say("Aktarılıyor...");
+    const page = async f => { const t = await (await fetch(f)).text(); return [new DOMParser().parseFromString(t, "text/html"), t]; };
+    const put = (c, i, v) => setDoc(doc(db, c, "ilk-" + i), { order: i + 1, ...v });
+    const text = (n, s) => n.querySelector(s)?.textContent.trim() || "";
+    const src = (n, s) => n.querySelector(s)?.getAttribute("src") || "";
+
+    const [cDoc] = await page("committees.html");
+    for (const [i, card] of [...cDoc.querySelectorAll(".committee-card")].entries()) {
+      const [title, tag, img, topic, desc, guide = "", ...m] =
+        new Function("openModal", "return " + card.getAttribute("onclick"))((...a) => a);
+      await put("committees", i, { title, tag, img, topic, desc, guide, members: m.map(x => ({ img: x?.[0] || "", name: x?.[1] || "" })) });
+    }
+    const [tDoc, tText] = await page("team.html");
+    for (const [i, c] of [...tDoc.querySelectorAll(".team-card")].entries())
+      await put("team", i, { name: text(c, "h3"), role: text(c, "p"), img: src(c, "img"), key: c.dataset.team || "" });
+    const groups = new Function("return " + tText.match(/const teamData = (\{[\s\S]*?\});\s*const modalOverlay/)[1])();
+    for (const [i, [key, g]] of Object.entries(groups).entries())
+      await put("groups", i, { key, title: g.title, img: g.img, members: g.members.map(m => `${m.name} | ${m.role}`).join("\n") });
+    const [kDoc] = await page("calendar.html");
+    let n = 0;
+    for (const day of [1, 2, 3])
+      for (const ev of kDoc.querySelectorAll(`#day${day} .event-item`))
+        await put("events", n++, { day, time: text(ev, ".event-time"), title: text(ev, "h3"), desc: text(ev, "p") });
+    await show(tab); say("Aktarım tamamlandı.");
+  } catch (err) { say("Aktarılamadı: " + err.message); }
+};
+</script></body></html>

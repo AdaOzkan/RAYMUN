@@ -729,10 +729,10 @@ footer {
 
         /* --- YENİ EKLENEN SCROLL ANİMASYONU JS --- */
         document.addEventListener("DOMContentLoaded", function() {
-            // Animasyon uygulanacak tüm ana elementleri seçiyoruz
-            const revealElements = document.querySelectorAll('.about-label, .about-title, .about-description, .story-container, .footer-col, .footer-logo');
+            // Animasyon uygulanacak tüm ana elementleri seçiyoruz (Navigasyon, Bottom Bar dahil her şey eklendi)
+            const revealElements = document.querySelectorAll('nav, .about-label, .about-title, .about-description, .story-container, .footer-col, .footer-logo, .bottom-bar');
             
-            // Başlangıç sınıfını ekle ve footer kolonlarına gecikme (delay) tanımla
+            // Başlangıç sınıfını ekle ve footer kolonları gibi yan yana duranlara gecikme (delay) tanımla
             revealElements.forEach((el, index) => {
                 el.classList.add('scroll-reveal');
                 if(el.classList.contains('footer-col')) {
@@ -745,12 +745,15 @@ footer {
                 entries.forEach(entry => {
                     if (entry.isIntersecting) {
                         entry.target.classList.add('active');
-                        observer.unobserve(entry.target); // Sadece bir kere çalışmasını sağlar
+                    } else {
+                        // Element ekrandan çıktığında active sınıfını sil, 
+                        // böylece yukarı veya aşağı kaydırdığında tekrar animasyon tetiklensin.
+                        entry.target.classList.remove('active');
                     }
                 });
             }, {
                 root: null,
-                threshold: 0.15,
+                threshold: 0.15, // Elementin %15'i göründüğünde tetiklenir
                 rootMargin: "0px"
             });
 
