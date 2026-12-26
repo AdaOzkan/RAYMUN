@@ -1,363 +1,246 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Rayfelmun '27 — Delegate Application</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Antonio:wght@400;500;600;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
-<style>
-  :root{
-    --navy:#142948;
-    --navy-deep:#0d1c33;
-    --mint:#27f4d2;
-    --mint-dim:#27f4d233;
-    --paper:#eef1f5;
-    --card:#ffffff;
-    --ink:#142948;
-    --muted:#6b7686;
-    --line:#e3e6ea;
-    --error:#ff6b6b;
-  }
-  *{box-sizing:border-box;}
-  body{
-    margin:0;
-    font-family:'Outfit',Arial,sans-serif;
-    background:var(--paper);
-    color:var(--ink);
-    padding:30px 10px 60px;
-  }
-  .wrap{max-width:640px;margin:0 auto;}
-  .card{
-    background:var(--card);
-    border-radius:12px;
-    overflow:hidden;
-    border:1px solid var(--line);
-    box-shadow:0 20px 50px -30px rgba(20,41,72,.35);
-  }
-  .head{
-    background:linear-gradient(160deg,var(--navy),var(--navy-deep));
-    padding:32px 30px;
-    text-align:center;
-    position:relative;
-  }
-  .head::after{
-    content:"";
-    position:absolute;left:0;right:0;bottom:0;height:3px;
-    background:linear-gradient(90deg,transparent,var(--mint),transparent);
-  }
-  .logos{display:flex;align-items:center;justify-content:center;gap:18px;}
-  .logos img{height:64px;width:64px;object-fit:cover;border-radius:8px;}
-  .title{
-    font-family:'Antonio',Arial,sans-serif;
-    font-size:26px;
-    letter-spacing:1px;
-    color:#fff;
-    text-transform:uppercase;
-  }
-  .title span{color:var(--mint);}
-  .subtitle{
-    color:var(--mint);
-    font-size:11px;
-    text-transform:uppercase;
-    letter-spacing:3px;
-    margin-top:6px;
-  }
-  form{padding:6px 30px 30px;}
-  .section-label{
-    font-size:11px;
-    letter-spacing:2px;
-    text-transform:uppercase;
-    color:#0f7a68;
-    font-weight:700;
-    margin:26px 0 14px;
-    display:flex;
-    align-items:center;
-    gap:10px;
-  }
-  .section-label::after{
-    content:"";
-    flex:1;
-    height:1px;
-    background:var(--line);
-  }
-  .row{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:14px;}
-  .field{flex:1 1 220px;display:flex;flex-direction:column;gap:6px;}
-  .field.full{flex-basis:100%;}
-  label{font-size:12.5px;color:var(--muted);font-weight:500;}
-  label .req{color:var(--mint-strong,#0f7a68);}
-  input,select,textarea{
-    font-family:'Outfit',Arial,sans-serif;
-    font-size:14px;
-    padding:11px 13px;
-    border-radius:7px;
-    border:1.5px solid var(--line);
-    background:#fbfcfd;
-    color:var(--ink);
-    outline:none;
-    transition:border-color .15s, box-shadow .15s, background .15s;
-  }
-  input:focus,select:focus,textarea:focus{
-    border-color:var(--mint);
-    box-shadow:0 0 0 3px var(--mint-dim);
-    background:#fff;
-  }
-  textarea{resize:vertical;min-height:78px;}
-  .hint{font-size:11px;color:#9aa4b2;}
-  .err-msg{font-size:11.5px;color:var(--error);min-height:14px;display:none;}
-  .field.invalid input,
-  .field.invalid select,
-  .field.invalid textarea{border-color:var(--error);}
-  .field.invalid .err-msg{display:block;}
-
-  button{
-    margin-top:22px;
-    width:100%;
-    background:var(--navy);
-    color:var(--mint);
-    border:1px solid var(--mint);
-    font-family:'Antonio',Arial,sans-serif;
-    font-size:16px;
-    letter-spacing:1px;
-    text-transform:uppercase;
-    padding:14px;
-    border-radius:8px;
-    cursor:pointer;
-    transition:background .18s, color .18s, transform .05s;
-  }
-  button:hover{background:#1c3a63;}
-  button:active{transform:translateY(1px);}
-  button:disabled{opacity:.6;cursor:not-allowed;}
-
-  .status{
-    margin-top:14px;
-    padding:12px 15px;
-    border-radius:7px;
-    font-size:13.5px;
-    line-height:1.5;
-    display:none;
-  }
-  .status.show{display:block;}
-  .status.ok{background:#e9fbf6;border-left:4px solid var(--mint);color:#0f5c4c;}
-  .status.fail{background:#fff1f1;border-left:4px solid var(--error);color:#9a2a2a;}
-
-  .foot{
-    text-align:center;
-    padding:26px 30px 34px;
-    color:#9aa4b2;
-    font-size:11px;
-    letter-spacing:1px;
-    text-transform:uppercase;
-  }
-  .foot .line{height:1px;background:var(--line);margin-bottom:18px;}
-
-  @media (max-width:480px){
-    .head{padding:24px 18px;}
-    form{padding:6px 18px 24px;}
-    .title{font-size:21px;}
-    .logos img{height:48px;width:48px;}
-  }
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rayfelmun '26 Delege Başvurusu</title>
+    <!-- EmailJS SDK -->
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #1a0d24;
+            color: #ffffff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            margin: 0;
+        }
+        .form-container {
+            background-color: #231130;
+            border: 1px solid #3b204e;
+            border-radius: 12px;
+            max-width: 650px;
+            width: 100%;
+            padding: 30px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+        }
+        .form-header {
+            text-align: center;
+            margin-bottom: 25px;
+            border-bottom: 2px solid #27f4d2;
+            padding-bottom: 15px;
+        }
+        .form-header h2 {
+            color: #27f4d2;
+            margin: 0;
+            text-transform: uppercase;
+        }
+        .section-title {
+            color: #27f4d2;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding-bottom: 5px;
+            margin-top: 20px;
+            margin-bottom: 15px;
+            font-size: 16px;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        .form-row {
+            display: flex;
+            gap: 15px;
+        }
+        .form-row .form-group {
+            flex: 1;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 13px;
+            color: #cccccc;
+        }
+        input, select, textarea {
+            width: 100%;
+            padding: 10px;
+            background-color: #142948;
+            border: 1px solid #3b204e;
+            border-radius: 6px;
+            color: #ffffff;
+            box-sizing: border-box;
+            font-family: inherit;
+        }
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #27f4d2;
+        }
+        button {
+            width: 100%;
+            padding: 12px;
+            background-color: #27f4d2;
+            color: #142948;
+            font-weight: bold;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-top: 20px;
+            transition: background 0.3s;
+        }
+        button:hover {
+            background-color: #1fe0c0;
+        }
+        #status-message {
+            margin-top: 15px;
+            text-align: center;
+            font-weight: bold;
+        }
+    </style>
 </head>
 <body>
-<div class="wrap">
-  <div class="card">
-    <div class="head">
-      <div class="logos">
-        <img src="https://rayfelmun.org/rayfelmunLogo.jpg" alt="Rayfelmun Logo">
-      </div>
-      <div class="title">Rayfelmun <span>'27</span></div>
-      <div class="subtitle">New Delegate Application</div>
+
+<div class="form-container">
+    <div class="form-header">
+        <h2>Rayfelmun '26</h2>
+        <p style="color: #cccccc; margin: 5px 0 0 0; font-size: 14px;">Yeni Delege Başvuru Formu</p>
     </div>
 
-    <form id="delegateForm" novalidate>
+    <form id="delegateForm">
+        <!-- Komite & Ülke -->
+        <div class="section-title">Tercihler</div>
+        <div class="form-row">
+            <div class="form-group">
+                <label for="committee">Komite</label>
+                <input type="text" id="committee" name="committee" placeholder="Örn: DISEC" required>
+            </div>
+            <div class="form-group">
+                <label for="country">Ülke Tercihi</label>
+                <input type="text" id="country" name="country" placeholder="Örn: Fransa" required>
+            </div>
+        </div>
 
-      <div class="section-label">Committee Preference</div>
-      <div class="row">
-        <div class="field">
-          <label for="committee">Committee <span class="req">*</span></label>
-          <input type="text" id="committee" name="committee" placeholder="e.g. UNSC" required>
-          <div class="err-msg">Please enter a committee.</div>
+        <!-- Kişisel Bilgiler -->
+        <div class="section-title">Kişisel Bilgiler</div>
+        <div class="form-row">
+            <div class="form-group">
+                <label for="user_name">Ad</label>
+                <input type="text" id="user_name" name="user_name" required>
+            </div>
+            <div class="form-group">
+                <label for="user_surname">Soyad</label>
+                <input type="text" id="user_surname" name="user_surname" required>
+            </div>
         </div>
-        <div class="field">
-          <label for="country">Country <span class="req">*</span></label>
-          <input type="text" id="country" name="country" placeholder="e.g. Türkiye" required>
-          <div class="err-msg">Please enter a country.</div>
-        </div>
-      </div>
 
-      <div class="section-label">Delegate Information</div>
-      <div class="row">
-        <div class="field">
-          <label for="user_name">First Name <span class="req">*</span></label>
-          <input type="text" id="user_name" name="user_name" required>
-          <div class="err-msg">First name is required.</div>
+        <div class="form-row">
+            <div class="form-group">
+                <label for="user_email">E-posta</label>
+                <input type="email" id="user_email" name="user_email" required>
+            </div>
+            <div class="form-group">
+                <label for="user_phone">Telefon</label>
+                <input type="tel" id="user_phone" name="user_phone" required>
+            </div>
         </div>
-        <div class="field">
-          <label for="user_surname">Last Name <span class="req">*</span></label>
-          <input type="text" id="user_surname" name="user_surname" required>
-          <div class="err-msg">Last name is required.</div>
-        </div>
-      </div>
-      <div class="row">
-        <div class="field">
-          <label for="user_phone">Phone <span class="req">*</span></label>
-          <input type="tel" id="user_phone" name="user_phone" placeholder="+90 5xx xxx xx xx" required>
-          <div class="err-msg">Please enter a valid phone number.</div>
-        </div>
-        <div class="field">
-          <label for="user_email">Email <span class="req">*</span></label>
-          <input type="email" id="user_email" name="user_email" required>
-          <div class="err-msg">Please enter a valid email address.</div>
-        </div>
-      </div>
-      <div class="row">
-        <div class="field">
-          <label for="user_id">ID / Passport No <span class="req">*</span></label>
-          <input type="text" id="user_id" name="user_id" required>
-          <div class="err-msg">This field is required.</div>
-        </div>
-        <div class="field">
-          <label for="user_school">School <span class="req">*</span></label>
-          <input type="text" id="user_school" name="user_school" required>
-          <div class="err-msg">This field is required.</div>
-        </div>
-      </div>
-      <div class="row">
-        <div class="field full">
-          <label for="user_experience">MUN Experience</label>
-          <textarea id="user_experience" name="user_experience" placeholder="Previous conferences, roles, awards..."></textarea>
-        </div>
-      </div>
-      <div class="row">
-        <div class="field full">
-          <label for="user_diet">Dietary Notes</label>
-          <input type="text" id="user_diet" name="user_diet" placeholder="e.g. Vegetarian, none">
-        </div>
-      </div>
 
-      <div class="section-label">Parent / Guardian</div>
-      <div class="row">
-        <div class="field">
-          <label for="parent_name">Name <span class="req">*</span></label>
-          <input type="text" id="parent_name" name="parent_name" required>
-          <div class="err-msg">This field is required.</div>
+        <div class="form-row">
+            <div class="form-group">
+                <label for="user_id">TC / Pasaport No</label>
+                <input type="text" id="user_id" name="user_id" required>
+            </div>
+            <div class="form-group">
+                <label for="user_school">Okul</label>
+                <input type="text" id="user_school" name="user_school" required>
+            </div>
         </div>
-        <div class="field">
-          <label for="parent_phone">Phone <span class="req">*</span></label>
-          <input type="tel" id="parent_phone" name="parent_phone" required>
-          <div class="err-msg">Please enter a valid phone number.</div>
-        </div>
-      </div>
 
-      <div class="section-label">Advisor Teacher</div>
-      <div class="row">
-        <div class="field">
-          <label for="advisor_name">Name</label>
-          <input type="text" id="advisor_name" name="advisor_name">
+        <!-- Deneyim & Diyet -->
+        <div class="section-title">Deneyim & Özel Durumlar</div>
+        <div class="form-group">
+            <label for="user_experience">MUN Deneyimi</label>
+            <textarea id="user_experience" name="user_experience" rows="3" placeholder="Önceki katıldığınız konferanslar ve rolleriniz..."></textarea>
         </div>
-        <div class="field">
-          <label for="advisor_phone">Phone</label>
-          <input type="tel" id="advisor_phone" name="advisor_phone">
+        <div class="form-group">
+            <label for="user_diet">Diyet Durumu / Alerji</label>
+            <input type="text" id="user_diet" name="user_diet" placeholder="Vejetaryen, Vegan, Alerji vb. (Yoksa 'Yok' yazınız)">
         </div>
-      </div>
 
-      <div class="section-label">Additional Notes</div>
-      <div class="row">
-        <div class="field full">
-          <label for="user_extra">Anything else we should know?</label>
-          <textarea id="user_extra" name="user_extra" placeholder="Optional"></textarea>
+        <!-- İletişim -->
+        <div class="section-title">İletişim Kişileri</div>
+        <div class="form-row">
+            <div class="form-group">
+                <label for="parent_name">Veli Ad Soyad</label>
+                <input type="text" id="parent_name" name="parent_name" required>
+            </div>
+            <div class="form-group">
+                <label for="parent_phone">Veli Telefon</label>
+                <input type="tel" id="parent_phone" name="parent_phone" required>
+            </div>
         </div>
-      </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label for="advisor_name">Danışman Öğretmen Adı</label>
+                <input type="text" id="advisor_name" name="advisor_name">
+            </div>
+            <div class="form-group">
+                <label for="advisor_phone">Danışman Telefon</label>
+                <input type="tel" id="advisor_phone" name="advisor_phone">
+            </div>
+        </div>
 
-      <button type="submit" id="submitBtn">Submit Application</button>
-      <div class="status" id="statusBox"></div>
+        <!-- Ödeme & Notlar -->
+        <div class="section-title">Ödeme ve Notlar</div>
+        <div class="form-group">
+            <label for="receipt_link">Dekont Linki (Drive/Cloud)</label>
+            <input type="url" id="receipt_link" name="receipt_link" placeholder="https://..." required>
+        </div>
+        <div class="form-group">
+            <label for="user_extra">Ek Notlar</label>
+            <textarea id="user_extra" name="user_extra" rows="2" placeholder="Belirtmek istediğiniz ek bir bilgi varsa..."></textarea>
+        </div>
+
+        <button type="submit" id="submitBtn">Başvuruyu Gönder</button>
     </form>
 
-    <div class="foot">
-      <div class="line"></div>
-      Rayfelmun '27 — Automated Notification
-    </div>
-  </div>
+    <div id="status-message"></div>
 </div>
 
 <script>
-  emailjs.init({ publicKey: "uxhksIQQlol3JCXs8" });
+    (function() {
+        // EmailJS Public Key'inizi buraya girin
+        emailjs.init("uyIAcNvuNYaqgUC5F");
+    })();
 
-  const SERVICE_ID = "service_hsxgc64";
-  const TEMPLATE_ID = "template_2s62btd";
+    document.getElementById('delegateForm').addEventListener('submit', function(event) {
+        event.preventDefault();
 
-  const form = document.getElementById("delegateForm");
-  const submitBtn = document.getElementById("submitBtn");
-  const statusBox = document.getElementById("statusBox");
+        const submitBtn = document.getElementById('submitBtn');
+        const statusMsg = document.getElementById('status-message');
+        
+        submitBtn.disabled = true;
+        submitBtn.innerText = "Gönderiliyor...";
+        statusMsg.innerText = "";
 
-  const phonePattern = /^[0-9+()\s-]{7,20}$/;
+        // EmailJS Şablon ID'leri
+        const serviceID = "service_ftvkm3g";
+        const templateID = "template_aubvd8o";
 
-  function setError(field, hasError){
-    field.closest(".field").classList.toggle("invalid", hasError);
-  }
-
-  function validate(){
-    let valid = true;
-
-    form.querySelectorAll("[required]").forEach((el) => {
-      const empty = !el.value.trim();
-      setError(el, empty);
-      if (empty) valid = false;
+        emailjs.sendForm(serviceID, templateID, this)
+            .then(function() {
+                statusMsg.style.color = "#27f4d2";
+                statusMsg.innerText = "Başvurunuz başarıyla gönderildi!";
+                document.getElementById('delegateForm').reset();
+                submitBtn.disabled = false;
+                submitBtn.innerText = "Başvuruyu Gönder";
+            }, function(error) {
+                statusMsg.style.color = "#ff6b6b";
+                statusMsg.innerText = "Bir hata oluştu: " + JSON.stringify(error);
+                submitBtn.disabled = false;
+                submitBtn.innerText = "Başvuruyu Gönder";
+            });
     });
-
-    const email = document.getElementById("user_email");
-    if (email.value.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())){
-      setError(email, true);
-      valid = false;
-    }
-
-    [document.getElementById("user_phone"), document.getElementById("parent_phone")].forEach((el) => {
-      if (el.value.trim() && !phonePattern.test(el.value.trim())){
-        setError(el, true);
-        valid = false;
-      }
-    });
-
-    return valid;
-  }
-
-  form.querySelectorAll("input, textarea").forEach((el) => {
-    el.addEventListener("input", () => setError(el, false));
-  });
-
-  function showStatus(kind, message){
-    statusBox.textContent = message;
-    statusBox.className = "status show " + kind;
-  }
-
-  form.addEventListener("submit", function (e) {
-    e.preventDefault();
-    statusBox.className = "status";
-
-    if (!validate()){
-      showStatus("fail", "Please check the highlighted fields and try again.");
-      return;
-    }
-
-    submitBtn.disabled = true;
-    submitBtn.textContent = "Sending...";
-
-    emailjs.sendForm(SERVICE_ID, TEMPLATE_ID, form)
-      .then(() => {
-        showStatus("ok", "Application sent successfully! We'll be in touch soon.");
-        form.reset();
-      })
-      .catch((err) => {
-        console.error(err);
-        showStatus("fail", "Something went wrong while sending. Please try again in a moment.");
-      })
-      .finally(() => {
-        submitBtn.disabled = false;
-        submitBtn.textContent = "Submit Application";
-      });
-  });
 </script>
+
 </body>
 </html>

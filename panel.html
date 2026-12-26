@@ -51,7 +51,7 @@ button:disabled{opacity:.5;cursor:wait}
 <body><main id="app" hidden>
 <header class="top">
 <h1>Organizatör paneli</h1>
-<a class="btn" href="index.html">Siteyi gör</a><button id="out">Çıkış yap</button><button id="imp">Mevcut siteyi içeri aktar</button>
+<a class="btn" href="index.html">Siteyi gör</a><button id="out">Çıkış yap</button><button id="imp">Siteyle eşitle</button>
 </header>
 <div class="wrap">
 <nav id="tabs"></nav><p id="msg" role="status"></p>
@@ -61,21 +61,30 @@ button:disabled{opacity:.5;cursor:wait}
 <script type="module">
 import { app, db } from "./firebase-config.js";
 import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { collection, getDocs, doc, setDoc, getDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { collection, getDocs, doc, setDoc, getDoc, deleteDoc, writeBatch } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 // [alan, etiket, tür]
 const S = {
-  committees: ["Komiteler", [["order","Sıra","number"],["title","Kısa ad"],["tag","Tür (GA-1, Crisis...)"],["topic","Agenda"],["desc","Açıklama","area"],["img","Kapak fotoğrafı","img"],["guide","Study guide bağlantısı"],["members","Komite ekibi","members"]]],
+  committees: ["Komiteler", [["order","Sıra","number"],["title","Kısa ad"],["tag","Tür (GA-1, Crisis...)"],["topic","Agenda"],["desc","Açıklama","area"],["img","Kapak fotoğrafı","img"],["guide","Study guide bağlantısı"],["members","Komite ekibi","members"],["seats","Başvuru ülkeleri / koltukları (virgülle; WHO, LEGAL, DISEC boşsa mevcut liste kullanılır)","area"],["locked","Komiteyi kilitle (her yerde To Be Announced)","check"],["applyLocked","Yalnızca başvurusunu kilitle","check"]]],
   team: ["Ekip", [["order","Sıra","number"],["name","İsim"],["role","Görev"],["img","Fotoğraf","img"],["key","Alt ekip kodu (pr, it... yoksa boş)"]]],
   groups: ["Alt ekipler", [["order","Sıra","number"],["key","Kod (pr, it...)"],["title","Ekip adı"],["img","Ekip fotoğrafı","img"],["members","Üyeler (her satır: İsim | Görev)","area"]]],
   events: ["Takvim", [["order","Sıra","number"],["day","Gün (1-3)","number"],["time","Saat"],["title","Başlık"],["desc","Açıklama","area"]]],
+  apply: ["Başvuru", [["lockTeam","Register Team butonunu kilitle","check"],["lockSolo","Register Individual butonunu kilitle","check"],["lockVisitor","Visitor butonunu kilitle","check"],["lockNav","Üst menüdeki APPLY NOW butonunu kilitle","check"],["teamFee","Delegasyon ücret yazısı"],["soloFee","Bireysel ücret yazısı"],["teamLink","Delegasyon form bağlantısı"],["paymentNote","Ödeme açıklaması"],["iban","IBAN"],["recipient","Alıcı adı"]]],
   settings: ["Tarihler", [["conferenceDate","Konferans başlangıcı (ana sayfa sayacı)","datetime-local"],["calendarDate","Takvimin açılacağı an","datetime-local"]]]
 };
+// HTML dosyalarında içerik değiştirirseniz bu tarihi de değiştirin: panel ilk girişte eşitlemeyi önerir
+const SYNC = "2026-12-26";
 let tab = "committees", editing = null, data = {}, dirty = false, rows = [], ticket = 0;
 const leave = () => !dirty || confirm("Kaydedilmemiş değişiklikler silinecek. Devam edilsin mi?");
 addEventListener("beforeunload", e => { if (dirty) e.preventDefault(); });
 const auth = getAuth(app);
-onAuthStateChanged(auth, u => { if (!u) return location.replace("login.html"); document.getElementById("app").hidden = false; show(tab); });
+onAuthStateChanged(auth, u => { if (!u) return location.replace("login.html"); document.getElementById("app").hidden = false; show(tab).then(autoSync); });
+async function autoSync() {
+  try {
+    if ((await getDoc(doc(db, "settings", "site"))).data()?.htmlSync === SYNC) return;
+    if (confirm("Paneldeki bilgiler sitedeki HTML dosyalarından eski. Şimdi eşitlensin mi? (Kilitler korunur.)")) await sync();
+  } catch (err) { say("Eşitlenemedi: " + err.message); }
+}
 out.onclick = () => { if (leave()) { dirty = false; signOut(auth); } };
 
 const node = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
@@ -116,12 +125,18 @@ function draw() {
   for (const [key, label, type] of S[tab][1]) {
     if (type === "members") {
       data.members ||= [];
-      form.append(node("p", { textContent: label + " (sıra: USG, Chair, Acas; FJCC için 6 kişi)" }));
-      for (let i = 0; i < 6; i++) {
+      form.append(node("p", { textContent: label + " (sıra: USG, Chair, Acas)" }));
+      for (let i = 0; i < 3; i++) {
         const m = data.members[i] ||= { name: "", img: "" };
         form.append(node("input", { placeholder: `${i + 1}. kişi`, value: m.name, oninput: e => m.name = e.target.value }),
           photo(m.img, 400, d => m.img = d));
       }
+      continue;
+    }
+    if (type === "check") {
+      const box = node("input", { type: "checkbox", checked: !!data[key], onchange: () => { data[key] = box.checked; dirty = true; } });
+      box.style.cssText = "display:inline;width:auto;margin:0 8px 0 0";
+      form.append(node("label", {}, box, label));
       continue;
     }
     const wrap = node("label", {}, label);
@@ -134,7 +149,7 @@ function draw() {
     form.append(wrap);
   }
   form.append(node("button", { className: "primary", textContent: "Kaydet" }));
-  if (editing && tab !== "settings") form.append(node("button", { type: "button", textContent: "Vazgeç", onclick: () => { if (leave()) show(tab); } }));
+  if (editing && tab !== "settings" && tab !== "apply") form.append(node("button", { type: "button", textContent: "Vazgeç", onclick: () => { if (leave()) show(tab); } }));
 }
 
 // Tarih kartı: her sayaç ayrı kaydedilir, durdurulur, sıfırlanır
@@ -189,6 +204,13 @@ async function show(t) {
           [["soon", "Sayacı durdur"], ["open", "Takvimi şimdi aç"]], saved));
       return;
     }
+    if (t === "apply") {
+      const saved = (await getDoc(doc(db, "settings", "apply"))).data();
+      const values = saved || await applyDefaults();
+      if (mine !== ticket) return;
+      data = values;
+      return draw();
+    }
     const docs = (await getDocs(collection(db, t))).docs.sort((a, b) => a.data().order - b.data().order);
     if (mine !== ticket) return;
     rows = docs.map(d => ({ id: d.id, ...d.data() }));
@@ -196,10 +218,21 @@ async function show(t) {
     draw();
     for (const d of docs) {
       const v = d.data(), name = v.title || v.name || "(adsız)";
+      const lock = t === "committees" || t === "team" ? [node("button", { textContent: v.locked ? "🔒 Kilidi aç" : "Kilitle", className: v.locked ? "on" : "", onclick: async () => {
+        if (!leave() || !confirm(v.locked ? `"${name}" sitede görünür olsun mu?` : `"${name}" kilitlensin mi?`)) return;
+        try { await setDoc(d.ref, { locked: !v.locked }, { merge: true }); dirty = false; await show(tab); say("Uygulandı."); }
+        catch (err) { say("Uygulanamadı: " + err.message); }
+      } })] : [];
+      if (t === "committees") lock.push(node("button", { textContent: v.applyLocked ? "🔒 Başvuruyu aç" : "Başvuruyu kilitle", className: v.applyLocked ? "on" : "", onclick: async () => {
+        if (!leave() || !confirm(`"${name}" başvurusu ${v.applyLocked ? "açılsın" : "kilitlensin"} mı?`)) return;
+        try { await setDoc(d.ref, { applyLocked: !v.applyLocked }, { merge: true }); dirty = false; await show(tab); say("Uygulandı."); }
+        catch (err) { say("Uygulanamadı: " + err.message); }
+      } }));
       list.append(node("div", { className: "row" },
         node("span", { textContent: `${v.order || ""}. ${name}` }),
         node("span", {},
-          node("button", { textContent: "Düzenle", onclick: () => { if (!leave()) return; dirty = false; editing = d.id; data = structuredClone(v); draw(); scrollTo(0, 0); } }),
+          ...lock,
+        node("button", { textContent: "Düzenle", onclick: () => { if (!leave()) return; dirty = false; editing = d.id; data = structuredClone(v); draw(); scrollTo(0, 0); } }),
           node("button", { textContent: "Sil", onclick: async () => {
             if (!leave() || !confirm(`"${name}" silinsin mi?`)) return;
             try {
@@ -213,6 +246,31 @@ async function show(t) {
           } }))));
     }
   } catch (err) { say("Yüklenemedi: " + err.message); }
+}
+
+// İlk açılışta alanları apply.html'deki mevcut içerikle doldurur
+async function applyDefaults() {
+  const res = await fetch("apply.html", { cache: "no-store" });
+  if (!res.ok) throw new Error("apply.html okunamadı");
+  const html = await res.text(), page = new DOMParser().parseFromString(html, "text/html");
+  const text = n => n?.textContent.trim() || "";
+  const fees = page.querySelectorAll(".apply-card .fee-text");
+  return {
+    teamFee: text(fees[0]), soloFee: text(fees[1]),
+    teamLink: page.querySelector(".apply-card a.card-btn")?.getAttribute("href") || "",
+    paymentNote: text(page.querySelector(".iban-box p")),
+    iban: text(page.querySelector(".iban-number")),
+    recipient: text(page.querySelector(".iban-box p:last-child")).replace("Recipient Name:", "").trim()
+  };
+}
+
+async function saveApply() {
+  if (data.teamLink && !data.teamLink.startsWith("https://")) return say("Form bağlantısı https:// ile başlamalı.");
+  if (data.iban && !/^TR[0-9X]{24}$/.test(data.iban.replace(/\s/g, ""))) return say("IBAN, TR ve ardından 24 rakam olmalı.");
+  if ((data.seats || "").split("\n").some(l => l.trim() && !/^[^:]+:\s*[^,\s]/.test(l))) return say("Her satır KOMİTE: ÜLKE, ÜLKE biçiminde olmalı.");
+  if (!confirm("Başvuru bilgileri sitede yayınlansın mı?")) return;
+  try { await setDoc(doc(db, "settings", "apply"), data); dirty = false; await show("apply"); say("Kaydedildi."); }
+  catch (err) { say("Kaydedilemedi: " + err.message); }
 }
 
 form.oninput = () => dirty = true;
@@ -238,6 +296,8 @@ function problem() {
 form.onsubmit = async e => {
   e.preventDefault();
   if (tab === "settings") return;
+  if (tab === "apply") return saveApply();
+  if (tab === "committees") data.members = data.members.slice(0, 3);
   const error = problem();
   if (error) return say(error);
   data.order = Number(data.order);
@@ -251,13 +311,18 @@ form.onsubmit = async e => {
 };
 
 // Bir kerelik: HTML'deki mevcut içeriği Firestore'a taşır (tekrar basılırsa aynı kayıtların üzerine yazar)
-imp.onclick = async () => {
-  if (!leave() || prompt("Bu işlem eski HTML içeriğini veritabanının üzerine yazar. Onaylamak için AKTAR yazın.") !== "AKTAR") return;
+imp.onclick = () => {
+  if (!leave() || prompt("Komiteler, ekip, alt ekipler, başvuru bilgileri ve takvim HTML dosyalarındaki haline döner. Panelde yaptığınız değişiklikler silinir (kilitler korunur). Onaylamak için AKTAR yazın.") !== "AKTAR") return;
+  dirty = false; sync();
+};
+
+async function sync() {
   imp.disabled = true;
   try {
     say("Aktarılıyor...");
-    const page = async f => { const t = await (await fetch(f)).text(); return [new DOMParser().parseFromString(t, "text/html"), t]; };
-    const put = (c, i, v) => setDoc(doc(db, c, "ilk-" + i), { order: i + 1, ...v });
+    const page = async f => { const r = await fetch(f, { cache: "no-store" }); if (!r.ok) throw new Error(f + " okunamadı"); const t = await r.text(); return [new DOMParser().parseFromString(t, "text/html"), t]; };
+    const next = { committees: [], team: [], groups: [], events: [] };
+    const put = (c, i, v) => next[c].push({ order: i + 1, ...v });
     const text = (n, s) => n.querySelector(s)?.textContent.trim() || "";
     const src = (n, s) => n.querySelector(s)?.getAttribute("src") || "";
 
@@ -265,21 +330,40 @@ imp.onclick = async () => {
     for (const [i, card] of [...cDoc.querySelectorAll(".committee-card")].entries()) {
       const [title, tag, img, topic, desc, guide = "", ...m] =
         new Function("openModal", "return " + card.getAttribute("onclick"))((...a) => a);
-      await put("committees", i, { title, tag, img, topic, desc, guide, members: m.map(x => ({ img: x?.[0] || "", name: x?.[1] || "" })) });
+      put("committees", i, { title, tag, img, topic, desc, guide, members: m.map(x => ({ img: x?.[0] || "", name: x?.[1] || "" })) });
     }
     const [tDoc, tText] = await page("team.html");
     for (const [i, c] of [...tDoc.querySelectorAll(".team-card")].entries())
-      await put("team", i, { name: text(c, "h3"), role: text(c, "p"), img: src(c, "img"), key: c.dataset.team || "" });
+      put("team", i, { name: text(c, "h3"), role: text(c, "p"), img: src(c, "img"), key: c.dataset.team || "" });
     const groups = new Function("return " + tText.match(/const teamData = (\{[\s\S]*?\});\s*const modalOverlay/)[1])();
     for (const [i, [key, g]] of Object.entries(groups).entries())
-      await put("groups", i, { key, title: g.title, img: g.img, members: g.members.map(m => `${m.name} | ${m.role}`).join("\n") });
+      put("groups", i, { key, title: g.title, img: g.img, members: g.members.map(m => `${m.name} | ${m.role}`).join("\n") });
     const [kDoc] = await page("calendar.html");
     let n = 0;
     for (const day of [1, 2, 3])
       for (const ev of kDoc.querySelectorAll(`#day${day} .event-item`))
-        await put("events", n++, { day, time: text(ev, ".event-time"), title: text(ev, "h3"), desc: text(ev, "p") });
-    await show(tab); say("Aktarım tamamlandı.");
+        put("events", n++, { day, time: text(ev, ".event-time"), title: text(ev, "h3"), desc: text(ev, "p") });
+    if (Object.values(next).some(items => !items.length)) throw new Error("Sayfalardan biri boş okundu, hiçbir şey değiştirilmedi.");
+    // apply.html'de ülke listesi olan komitelerde paneldeki eski liste silinir, HTML listesi kullanılır
+    const [, aText] = await page("apply.html");
+    const inHtml = Object.keys(new Function("return " + aText.match(/const committeeData = (\{[\s\S]*?\});/)[1])());
+    const id = v => (v.title || v.name || "").trim().toUpperCase();
+    const batch = writeBatch(db);
+    for (const [c, items] of Object.entries(next)) {
+      const old = (await getDocs(collection(db, c))).docs;
+      old.forEach(d => batch.delete(d.ref));
+      items.forEach((v, i) => {
+        const match = c === "events" ? null : old.find(d => id(d.data()) === id(v))?.data();
+        for (const k of ["locked", "applyLocked", "seats"]) if (match?.[k] !== undefined) v[k] = match[k];
+        if (c === "committees" && inHtml.includes(id(v))) delete v.seats;
+        batch.set(doc(db, c, "ilk-" + i), v);
+      });
+    }
+    batch.set(doc(db, "settings", "apply"), await applyDefaults(), { merge: true });
+    batch.set(doc(db, "settings", "site"), { htmlSync: SYNC }, { merge: true });
+    await batch.commit();
+    await show(tab); say("Eşitleme tamamlandı.");
   } catch (err) { say("Aktarılamadı: " + err.message); }
   imp.disabled = false;
-};
+}
 </script></body></html>
